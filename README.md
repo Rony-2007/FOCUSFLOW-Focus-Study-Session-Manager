@@ -9,7 +9,7 @@ A calm, distraction-free personal study productivity web application built with 
 ## Key Features
 
 ### 1. Overview Dashboard
-- Dynamic daily greeting with real-time local date display.
+- **Fresh-Start Onboarding**: New users start with a clean, unpopulated workspace (`"Welcome to FOCUSFLOW!"`) and a 3-step getting-started guide (`Add a Subject`, `Set Study Goals`, `Start Focusing`), automatically transitioning to `"Welcome back!"` once study activity begins.
 - Four live KPI cards: **Total Study Time Today**, **Completed Focus Sessions**, **Daily Goal Progress**, and **Current Study Streak**.
 - **Today's Focus** subject-by-subject breakdown and remaining target time.
 - **Recent Activity** table displaying the latest completed study sessions with quick navigation to full history.
@@ -52,9 +52,9 @@ A calm, distraction-free personal study productivity web application built with 
 ### 7. Settings & Local Data Portability
 - Customize Pomodoro durations, long break intervals, auto-start behaviors, and sound notifications.
 - **Light Mode & Dark Mode** persisted locally.
-- **Export Backup (JSON)** and **Download Study History (CSV)**.
-- **Import Backup (JSON)** with strict schema and type validation before overwriting data.
-- **Clear All Data** with confirmation and an optional **Load Sample Study Data (Demo)** utility for exploring analytics.
+- **Export Backup (JSON)** and **Download Study History (CSV)** (sorted chronologically with UTF-8 BOM and RFC-4180 field escaping).
+- **Import Backup (JSON)** with strict schema and finite-number type validation before overwriting data.
+- **Clear All Data** with confirmation and an optional, explicitly isolated **Load Sample Study Data (Demo)** mode with a one-click **Exit Demo & Start Fresh** banner.
 
 ---
 
@@ -80,8 +80,9 @@ All application state is stored locally in the browser under versioned keys:
 | `focusflow_subjects` | User-created subjects, colors, and metadata |
 | `focusflow_sessions` | Completed focus session records with subject snapshots |
 | `focusflow_goals` | Daily and weekly study targets in minutes |
-| `focusflow_timer_state` | Active/paused timer state and `targetEndTime` for refresh recovery |
+| `focusflow_timer_state` | Active/paused timer state, `targetEndTime` for refresh recovery, and subject snapshots |
 | `focusflow_theme` | Selected UI theme (`light` or `dark`) |
+| `focusflow_demo_mode` | Tracks explicit demo mode activation so sample data never leaks into fresh sessions |
 
 ---
 
