@@ -76,6 +76,8 @@ interface FocusFlowContextValue {
   importJSON: (rawText: string) => { ok: boolean; error?: string; summary?: string };
   clearAllData: () => void;
   loadDemoData: () => void;
+  isDemoMode: boolean;
+  exitDemoMode: () => void;
 }
 
 const FocusFlowContext = createContext<FocusFlowContextValue | null>(null);
@@ -104,12 +106,53 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [goals, setGoalsState] = useState<StudyGoals>(() =>
     readStorage<StudyGoals>(STORAGE_KEYS.GOALS, DEFAULT_GOALS, isValidGoals)
   );
-  const [subjects, setSubjectsState] = useState<Subject[]>(() =>
-    readStorage<Subject[]>(STORAGE_KEYS.SUBJECTS, [], isValidSubjectArray)
-  );
-  const [sessions, setSessionsState] = useState<StudySession[]>(() =>
-    readStorage<StudySession[]>(STORAGE_KEYS.SESSIONS, [], isValidSessionArray)
-  );
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [subjects, setSubjectsState] = useState<Subject[]>(() => {
+    const loaded = readStorage<Subject[]>(STORAGE_KEYS.SUBJECTS, [], isValidSubjectArray);
+    const demoFlag = (() => {
+      try {
+        return window.localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true';
+      } catch {
+        return false;
+      }
+    })();
+    // Ensure unflagged leftover demo data never presents a used UI to new visitors
+    if (!demoFlag) {
+      const cleaned = loaded.filter((s) => !s.id.startsWith('demo-subj-'));
+      if (cleaned.length !== loaded.length) {
+        writeStorage(STORAGE_KEYS.SUBJECTS, cleaned);
+      }
+      return cleaned;
+    }
+    return loaded;
+  });
+
+  const [sessions, setSessionsState] = useState<StudySession[]>(() => {
+    const loaded = readStorage<StudySession[]>(STORAGE_KEYS.SESSIONS, [], isValidSessionArray);
+    const demoFlag = (() => {
+      try {
+        return window.localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true';
+      } catch {
+        return false;
+      }
+    })();
+    if (!demoFlag) {
+      const cleaned = loaded.filter((s) => !s.id.startsWith('demo-sess-'));
+      if (cleaned.length !== loaded.length) {
+        writeStorage(STORAGE_KEYS.SESSIONS, cleaned);
+      }
+      return cleaned;
+    }
+    return loaded;
+  });
+
   const [timerState, setTimerState] = useState<PersistedTimerState>(() => {
     const initialSettings = readStorage<TimerSettings>(
       STORAGE_KEYS.SETTINGS,
@@ -122,6 +165,16 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       defaultTimer,
       isValidTimerState
     );
+    const demoFlag = (() => {
+      try {
+        return window.localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true';
+      } catch {
+        return false;
+      }
+    })();
+    if (!demoFlag && saved.selectedSubjectId?.startsWith('demo-subj-')) {
+      return defaultTimer;
+    }
     return saved;
   });
 
@@ -741,6 +794,13 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setTimerState(freshTimer);
       setDisplaySeconds(freshTimer.remainingSeconds);
 
+      try {
+        window.localStorage.removeItem(STORAGE_KEYS.DEMO_MODE);
+      } catch {
+        // ignore
+      }
+      setIsDemoMode(false);
+
       return {
         ok: true,
         summary: `Imported ${data.subjects.length} subjects and ${data.sessions.length} study sessions.`,
@@ -764,6 +824,13 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     persist(STORAGE_KEYS.SESSIONS, []);
     persist(STORAGE_KEYS.TIMER_STATE, freshTimer);
 
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.DEMO_MODE);
+    } catch {
+      // ignore
+    }
+    setIsDemoMode(false);
+
     addToast({
       type: 'info',
       title: 'All application data cleared',
@@ -780,6 +847,12 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     persist(STORAGE_KEYS.SUBJECTS, demo.subjects);
     persist(STORAGE_KEYS.SESSIONS, demo.sessions);
     persist(STORAGE_KEYS.GOALS, demo.goals);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.DEMO_MODE, 'true');
+    } catch {
+      // ignore
+    }
+    setIsDemoMode(true);
 
     const freshTimer = createDefaultTimerState(settingsRef.current);
     freshTimer.selectedSubjectId = demo.subjects[0].id;
@@ -794,6 +867,10 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       description: `Added ${demo.subjects.length} subjects and ${demo.sessions.length} sample study sessions.`,
     });
   }, [persist, addToast]);
+
+  const exitDemoMode = useCallback(() => {
+    clearAllData();
+  }, [clearAllData]);
 
   return (
     <FocusFlowContext.Provider
@@ -832,6 +909,8 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         importJSON,
         clearAllData,
         loadDemoData,
+        isDemoMode,
+        exitDemoMode,
       }}
     >
       {children}

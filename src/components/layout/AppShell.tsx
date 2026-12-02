@@ -10,7 +10,7 @@ interface AppShellProps {
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
-  const { storageError, dismissStorageError } = useFocusFlow();
+  const { storageError, dismissStorageError, isDemoMode, exitDemoMode } = useFocusFlow();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -25,6 +25,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+
+        {isDemoMode && (
+          <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F4B740]/40 bg-[#F4B740]/10 px-4 py-2.5 text-xs text-[#202438] sm:mx-6 lg:mx-8 dark:text-[#F1F3FA]">
+            <span>
+              <strong>Demo mode active:</strong> Sample subjects and sessions are loaded for preview.
+            </span>
+            <button
+              type="button"
+              onClick={exitDemoMode}
+              className="rounded-lg bg-[#202438] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 whitespace-nowrap dark:bg-[#F1F3FA] dark:text-[#0F111A]"
+            >
+              Exit Demo &amp; Start Fresh
+            </button>
+          </div>
+        )}
 
         {storageError && (
           <div

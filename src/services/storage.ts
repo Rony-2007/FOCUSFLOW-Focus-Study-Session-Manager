@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   GOALS: 'focusflow_goals',
   TIMER_STATE: 'focusflow_timer_state',
   THEME: 'focusflow_theme',
+  DEMO_MODE: 'focusflow_demo_mode',
 } as const;
 
 export const SUBJECT_COLOR_PALETTE: string[] = [

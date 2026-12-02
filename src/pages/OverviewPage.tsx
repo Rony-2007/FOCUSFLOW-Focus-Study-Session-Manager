@@ -40,6 +40,7 @@ export const OverviewPage: React.FC = () => {
     .slice(0, 5);
 
   const activeSubjectMap = new Map(subjects.map((s) => [s.id, s]));
+  const isFreshUser = subjects.length === 0 && sessions.length === 0;
 
   return (
     <div className="space-y-6">
@@ -50,14 +51,25 @@ export const OverviewPage: React.FC = () => {
             {formatLongHeaderDate()}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#202438] sm:text-3xl dark:text-[#F1F3FA]">
-            Welcome back!
+            {isFreshUser ? 'Welcome to FOCUSFLOW!' : 'Welcome back!'}
           </h2>
           <p className="mt-1 text-sm text-[#85899B] dark:text-[#9CA1B8]">
-            Small focused steps lead to big achievements.
+            {isFreshUser
+              ? 'Your clean study workspace is ready. Small focused steps lead to big achievements.'
+              : 'Small focused steps lead to big achievements.'}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-3">
+          {isFreshUser && (
+            <button
+              type="button"
+              onClick={() => setActivePage('subjects')}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#E9EAF1] px-4 py-2.5 text-sm font-medium text-[#202438] transition-colors hover:bg-[#F7F8FC] whitespace-nowrap shrink-0 dark:border-[#26293B] dark:text-[#F1F3FA] dark:hover:bg-[#222538]"
+            >
+              <span>Create First Subject</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActivePage('timer')}
@@ -68,6 +80,57 @@ export const OverviewPage: React.FC = () => {
           </button>
         </div>
       </section>
+
+      {isFreshUser && (
+        <section className="rounded-2xl border border-[#E9EAF1] bg-white p-6 dark:border-[#26293B] dark:bg-[#171926]">
+          <h3 className="font-display text-base font-semibold text-[#202438] dark:text-[#F1F3FA]">
+            Get started in 3 simple steps
+          </h3>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => setActivePage('subjects')}
+              className="rounded-xl border border-[#E9EAF1] bg-[#F7F8FC]/70 p-4 text-left transition-colors hover:border-[#635BFF]/40 dark:border-[#26293B] dark:bg-[#0F111A]"
+            >
+              <span className="text-xs font-semibold text-[#635BFF]">01. Add a Subject</span>
+              <p className="mt-1 text-sm font-medium text-[#202438] dark:text-[#F1F3FA]">
+                Organize your courses
+              </p>
+              <p className="mt-1 text-xs text-[#85899B] dark:text-[#9CA1B8]">
+                Create subjects with custom colors to track where your study time goes.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActivePage('goals')}
+              className="rounded-xl border border-[#E9EAF1] bg-[#F7F8FC]/70 p-4 text-left transition-colors hover:border-[#635BFF]/40 dark:border-[#26293B] dark:bg-[#0F111A]"
+            >
+              <span className="text-xs font-semibold text-[#635BFF]">02. Set Study Goals</span>
+              <p className="mt-1 text-sm font-medium text-[#202438] dark:text-[#F1F3FA]">
+                Define daily &amp; weekly targets
+              </p>
+              <p className="mt-1 text-xs text-[#85899B] dark:text-[#9CA1B8]">
+                Customize your daily and weekly study targets to match your schedule.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActivePage('timer')}
+              className="rounded-xl border border-[#E9EAF1] bg-[#F7F8FC]/70 p-4 text-left transition-colors hover:border-[#635BFF]/40 dark:border-[#26293B] dark:bg-[#0F111A]"
+            >
+              <span className="text-xs font-semibold text-[#635BFF]">03. Start Focusing</span>
+              <p className="mt-1 text-sm font-medium text-[#202438] dark:text-[#F1F3FA]">
+                Run a Pomodoro session
+              </p>
+              <p className="mt-1 text-xs text-[#85899B] dark:text-[#9CA1B8]">
+                Complete your first focus block to unlock charts, streaks, and analytics.
+              </p>
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Four Productivity Summary Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Productivity summary">
