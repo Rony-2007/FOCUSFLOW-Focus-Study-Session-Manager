@@ -1,0 +1,6 @@
+{
+  "name": "FOCUSFLOW — Focus & Study Session Manager",
+  "description": "A distraction-free Pomodoro study timer, subject tracker, goal planner, and productivity analytics workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
