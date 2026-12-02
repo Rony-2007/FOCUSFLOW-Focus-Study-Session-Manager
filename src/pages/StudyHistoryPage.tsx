@@ -15,6 +15,7 @@ import {
   formatTimeOfDay,
   getLocalMonthBounds,
   getLocalWeekBounds,
+  toLocalDateKey,
 } from '../utils/formatters';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EmptyState } from '../components/common/EmptyState';
@@ -32,7 +33,7 @@ export const StudyHistoryPage: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>('recent');
   const [deletingSession, setDeletingSession] = useState<StudySession | null>(null);
 
-  const activeSubjectIds = useMemo(() => new Set(subjects.map((s) => s.id)), [subjects]);
+  const activeSubjectMap = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
 
   // Unique subjects appearing across active list + historical sessions
   const filterSubjectOptions = useMemo(() => {
@@ -153,7 +154,12 @@ export const StudyHistoryPage: React.FC = () => {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setDateScope(tab.id)}
+                    onClick={() => {
+                      setDateScope(tab.id);
+                      if (tab.id === 'custom' && !customDate) {
+                        setCustomDate(toLocalDateKey());
+                      }
+                    }}
                     className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-white text-[#202438] shadow-sm dark:bg-[#171926] dark:text-[#F1F3FA]'
@@ -274,7 +280,9 @@ export const StudyHistoryPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#E9EAF1] dark:divide-[#26293B]">
                 {filteredSessions.map((session) => {
-                  const isDeleted = !activeSubjectIds.has(session.subjectId);
+                  const activeSubject = activeSubjectMap.get(session.subjectId);
+                  const isDeleted = !activeSubject;
+                  const displayColor = activeSubject?.color ?? session.subjectColorSnapshot;
                   return (
                     <tr
                       key={session.id}
@@ -284,7 +292,7 @@ export const StudyHistoryPage: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                            style={{ backgroundColor: session.subjectColorSnapshot }}
+                            style={{ backgroundColor: displayColor }}
                           />
                           <span className="font-medium text-[#202438] dark:text-[#F1F3FA]">
                             {session.subjectNameSnapshot}

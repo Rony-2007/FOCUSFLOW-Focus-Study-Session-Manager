@@ -343,12 +343,25 @@ export function getFocusHistoryData(
 
   const subjectBreakdown = getSubjectBreakdown(filteredSessions, subjects);
   const mostStudiedSubject = subjectBreakdown.length > 0 ? subjectBreakdown[0] : null;
-  const leastStudiedSubject =
-    subjectBreakdown.length > 1
-      ? subjectBreakdown[subjectBreakdown.length - 1]
-      : subjectBreakdown.length === 1
-      ? subjectBreakdown[0]
-      : null;
+  let leastStudiedSubject: SubjectBreakdownItem | null = null;
+  if (subjectBreakdown.length > 1) {
+    leastStudiedSubject = subjectBreakdown[subjectBreakdown.length - 1];
+  } else if (subjectBreakdown.length === 1) {
+    const studiedId = subjectBreakdown[0].subjectId;
+    const unstudiedActive = subjects.find((s) => s.id !== studiedId);
+    if (unstudiedActive) {
+      leastStudiedSubject = {
+        subjectKey: unstudiedActive.id,
+        subjectId: unstudiedActive.id,
+        name: unstudiedActive.name,
+        color: unstudiedActive.color,
+        totalSeconds: 0,
+        sessionCount: 0,
+        percentage: 0,
+        isDeleted: false,
+      };
+    }
+  }
 
   // Determine series subjects (consistent order by total study time)
   const seriesSubjects = subjectBreakdown.map((sb) => ({
@@ -359,15 +372,13 @@ export function getFocusHistoryData(
     subjectKey: sb.subjectKey,
   }));
 
-  // Build daily stacked bar series across the date span
-  // For 'all' with huge span (> 120 days), cap daily chart window or aggregate cleanly while keeping full range stats
-  const dailyStartKey =
-    range === 'all' && spanDays > 90 ? addDaysToDateKey(todayKey, -89) : startKey;
+  // Build daily stacked bar series across the selected range
+  const dailyStartKey = startKey;
 
   const dayList: string[] = [];
   let cursor = dailyStartKey;
   let guard = 0;
-  while (cursor <= todayKey && guard < 366) {
+  while (cursor <= todayKey && guard < 1095) {
     dayList.push(cursor);
     cursor = addDaysToDateKey(cursor, 1);
     guard += 1;

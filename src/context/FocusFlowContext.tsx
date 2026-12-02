@@ -220,8 +220,12 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const newSession: StudySession = {
           id: state.activeSessionId,
           subjectId: state.selectedSubjectId ?? 'unassigned',
-          subjectNameSnapshot: matchedSubject ? matchedSubject.name : 'Archived Subject',
-          subjectColorSnapshot: matchedSubject ? matchedSubject.color : '#635BFF',
+          subjectNameSnapshot: matchedSubject
+            ? matchedSubject.name
+            : state.selectedSubjectNameSnapshot || 'Archived Subject',
+          subjectColorSnapshot: matchedSubject
+            ? matchedSubject.color
+            : state.selectedSubjectColorSnapshot || '#635BFF',
           startTime: startIso,
           endTime: endIso,
           durationSeconds: state.plannedDurationSeconds,
@@ -229,12 +233,12 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           status: 'completed',
         };
 
-        setSessionsState((prev) => {
-          if (prev.some((s) => s.id === newSession.id)) return prev;
-          const next = [newSession, ...prev];
-          persist(STORAGE_KEYS.SESSIONS, next);
-          return next;
-        });
+        if (!sessionsRef.current.some((s) => s.id === newSession.id)) {
+          const nextSessions = [newSession, ...sessionsRef.current];
+          sessionsRef.current = nextSessions;
+          setSessionsState(nextSessions);
+          persist(STORAGE_KEYS.SESSIONS, nextSessions);
+        }
 
         if (currentSettings.soundEnabled) {
           playTimerCompletionChime('focus');
@@ -362,20 +366,27 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Timer actions
   const selectSubjectForTimer = useCallback((subjectId: string | null) => {
+    const subj = subjectId ? subjectsRef.current.find((s) => s.id === subjectId) : undefined;
     setTimerState((prev) => ({
       ...prev,
       selectedSubjectId: subjectId,
+      selectedSubjectNameSnapshot: subj ? subj.name : null,
+      selectedSubjectColorSnapshot: subj ? subj.color : null,
     }));
   }, []);
 
   const startTimer = useCallback((): { ok: boolean; error?: string } => {
     const state = timerStateRef.current;
+    if (state.status === 'running') {
+      return { ok: true };
+    }
+    let matchedSubject: Subject | undefined;
     if (state.mode === 'focus') {
       if (!state.selectedSubjectId) {
         return { ok: false, error: 'Please select or create a study subject before starting.' };
       }
-      const exists = subjectsRef.current.some((s) => s.id === state.selectedSubjectId);
-      if (!exists) {
+      matchedSubject = subjectsRef.current.find((s) => s.id === state.selectedSubjectId);
+      if (!matchedSubject) {
         return { ok: false, error: 'Selected subject no longer exists. Please choose another subject.' };
       }
     }
@@ -398,6 +409,12 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         prev.status === 'paused' && prev.sessionStartedAt
           ? prev.sessionStartedAt
           : new Date(nowMs).toISOString(),
+      selectedSubjectNameSnapshot: matchedSubject
+        ? matchedSubject.name
+        : prev.selectedSubjectNameSnapshot ?? null,
+      selectedSubjectColorSnapshot: matchedSubject
+        ? matchedSubject.color
+        : prev.selectedSubjectColorSnapshot ?? null,
     }));
     setDisplaySeconds(durationSecs);
     return { ok: true };
@@ -520,6 +537,8 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setTimerState((prev) => ({
           ...prev,
           selectedSubjectId: newSubject.id,
+          selectedSubjectNameSnapshot: newSubject.name,
+          selectedSubjectColorSnapshot: newSubject.color,
         }));
       }
 
@@ -762,10 +781,12 @@ export const FocusFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     persist(STORAGE_KEYS.SESSIONS, demo.sessions);
     persist(STORAGE_KEYS.GOALS, demo.goals);
 
-    setTimerState((prev) => ({
-      ...prev,
-      selectedSubjectId: demo.subjects[0].id,
-    }));
+    const freshTimer = createDefaultTimerState(settingsRef.current);
+    freshTimer.selectedSubjectId = demo.subjects[0].id;
+    freshTimer.selectedSubjectNameSnapshot = demo.subjects[0].name;
+    freshTimer.selectedSubjectColorSnapshot = demo.subjects[0].color;
+    setTimerState(freshTimer);
+    setDisplaySeconds(freshTimer.remainingSeconds);
 
     addToast({
       type: 'success',

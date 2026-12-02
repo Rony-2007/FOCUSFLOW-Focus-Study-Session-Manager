@@ -59,6 +59,8 @@ export interface PersistedTimerState {
   plannedDurationSeconds: number;
   sessionStartedAt: string | null;
   selectedSubjectId: string | null;
+  selectedSubjectNameSnapshot?: string | null;
+  selectedSubjectColorSnapshot?: string | null;
   completedFocusInCycle: number;
   lastCompletedSessionId: string | null;
 }

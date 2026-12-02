@@ -39,7 +39,7 @@ export const OverviewPage: React.FC = () => {
     .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
     .slice(0, 5);
 
-  const activeSubjectIds = new Set(subjects.map((s) => s.id));
+  const activeSubjectMap = new Map(subjects.map((s) => [s.id, s]));
 
   return (
     <div className="space-y-6">
@@ -275,7 +275,9 @@ export const OverviewPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-[#E9EAF1] dark:divide-[#26293B]">
                   {recentSessions.map((session) => {
-                    const isDeletedSubject = !activeSubjectIds.has(session.subjectId);
+                    const activeSubject = activeSubjectMap.get(session.subjectId);
+                    const isDeletedSubject = !activeSubject;
+                    const displayColor = activeSubject?.color ?? session.subjectColorSnapshot;
                     return (
                       <tr
                         key={session.id}
@@ -285,7 +287,7 @@ export const OverviewPage: React.FC = () => {
                           <div className="flex items-center gap-2.5">
                             <span
                               className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                              style={{ backgroundColor: session.subjectColorSnapshot }}
+                              style={{ backgroundColor: displayColor }}
                             />
                             <span className="font-medium text-[#202438] dark:text-[#F1F3FA]">
                               {session.subjectNameSnapshot}

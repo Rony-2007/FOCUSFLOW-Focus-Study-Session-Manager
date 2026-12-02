@@ -42,7 +42,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#E9EAF1] bg-white p-6 shadow-xl transition-all duration-150 dark:border-[#26293B] dark:bg-[#171926]"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#E9EAF1] bg-white p-6 shadow-xl transition-all duration-150 dark:border-[#26293B] dark:bg-[#171926]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">

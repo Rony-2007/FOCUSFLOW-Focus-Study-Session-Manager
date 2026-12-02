@@ -416,14 +416,18 @@ export const AnalyticsPage: React.FC = () => {
               Least Studied Subject
             </span>
             <p className="mt-1 truncate font-display text-lg font-bold text-[#F4B740]">
-              {focusHistory.leastStudiedSubject ? focusHistory.leastStudiedSubject.name : 'No data'}
+              {focusHistory.leastStudiedSubject
+                ? focusHistory.leastStudiedSubject.name
+                : focusHistory.mostStudiedSubject
+                ? 'Only 1 subject'
+                : 'No data'}
             </p>
             <p className="mt-1 font-mono-tabular text-xs text-[#85899B] dark:text-[#9CA1B8]">
               {focusHistory.leastStudiedSubject
                 ? `${formatDuration(focusHistory.leastStudiedSubject.totalSeconds)} · ${
                     focusHistory.leastStudiedSubject.percentage
                   }%`
-                : '—'}
+                : 'Add another subject to compare'}
             </p>
           </div>
         </div>

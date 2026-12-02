@@ -15,7 +15,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#F7F8FC] text-[#202438] dark:bg-[#0F111A] dark:text-[#F1F3FA]">
+    <div className="flex min-h-screen overflow-x-hidden bg-[#F7F8FC] text-[#202438] dark:bg-[#0F111A] dark:text-[#F1F3FA]">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}

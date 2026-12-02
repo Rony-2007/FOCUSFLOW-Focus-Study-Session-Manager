@@ -62,6 +62,8 @@ export function createDefaultTimerState(settings: TimerSettings = DEFAULT_SETTIN
     plannedDurationSeconds: focusSeconds,
     sessionStartedAt: null,
     selectedSubjectId: null,
+    selectedSubjectNameSnapshot: null,
+    selectedSubjectColorSnapshot: null,
     completedFocusInCycle: 0,
     lastCompletedSessionId: null,
   };
@@ -123,15 +125,19 @@ export function isValidSettings(val: unknown): val is TimerSettings {
   const v = val as Record<string, unknown>;
   return (
     typeof v.focusMinutes === 'number' &&
+    Number.isFinite(v.focusMinutes) &&
     v.focusMinutes >= 1 &&
     v.focusMinutes <= 180 &&
     typeof v.shortBreakMinutes === 'number' &&
+    Number.isFinite(v.shortBreakMinutes) &&
     v.shortBreakMinutes >= 1 &&
     v.shortBreakMinutes <= 60 &&
     typeof v.longBreakMinutes === 'number' &&
+    Number.isFinite(v.longBreakMinutes) &&
     v.longBreakMinutes >= 1 &&
     v.longBreakMinutes <= 90 &&
     typeof v.longBreakInterval === 'number' &&
+    Number.isFinite(v.longBreakInterval) &&
     v.longBreakInterval >= 1 &&
     v.longBreakInterval <= 12 &&
     typeof v.autoStartBreaks === 'boolean' &&
@@ -145,9 +151,11 @@ export function isValidGoals(val: unknown): val is StudyGoals {
   const v = val as Record<string, unknown>;
   return (
     typeof v.dailyTargetMinutes === 'number' &&
+    Number.isFinite(v.dailyTargetMinutes) &&
     v.dailyTargetMinutes >= 5 &&
     v.dailyTargetMinutes <= 1440 &&
     typeof v.weeklyTargetMinutes === 'number' &&
+    Number.isFinite(v.weeklyTargetMinutes) &&
     v.weeklyTargetMinutes >= 15 &&
     v.weeklyTargetMinutes <= 10080
   );
@@ -161,6 +169,7 @@ export function isValidSubject(val: unknown): val is Subject {
     v.id.trim().length > 0 &&
     typeof v.name === 'string' &&
     v.name.trim().length > 0 &&
+    (v.description === undefined || typeof v.description === 'string') &&
     typeof v.color === 'string' &&
     v.color.trim().length > 0 &&
     typeof v.createdAt === 'string' &&
@@ -187,7 +196,9 @@ export function isValidSession(val: unknown): val is StudySession {
     typeof v.endTime === 'string' &&
     !Number.isNaN(new Date(v.endTime).getTime()) &&
     typeof v.durationSeconds === 'number' &&
+    Number.isFinite(v.durationSeconds) &&
     v.durationSeconds > 0 &&
+    v.durationSeconds <= 86400 &&
     typeof v.date === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(v.date) &&
     v.status === 'completed'
@@ -207,14 +218,17 @@ export function isValidTimerState(val: unknown): val is PersistedTimerState {
     typeof v.activeSessionId === 'string' &&
     validMode &&
     validStatus &&
-    (v.targetEndTime === null || typeof v.targetEndTime === 'number') &&
+    (v.targetEndTime === null || (typeof v.targetEndTime === 'number' && Number.isFinite(v.targetEndTime))) &&
     typeof v.remainingSeconds === 'number' &&
+    Number.isFinite(v.remainingSeconds) &&
     v.remainingSeconds >= 0 &&
     typeof v.plannedDurationSeconds === 'number' &&
+    Number.isFinite(v.plannedDurationSeconds) &&
     v.plannedDurationSeconds > 0 &&
     (v.sessionStartedAt === null || typeof v.sessionStartedAt === 'string') &&
     (v.selectedSubjectId === null || typeof v.selectedSubjectId === 'string') &&
     typeof v.completedFocusInCycle === 'number' &&
+    Number.isFinite(v.completedFocusInCycle) &&
     (v.lastCompletedSessionId === null || typeof v.lastCompletedSessionId === 'string')
   );
 }
@@ -231,7 +245,7 @@ export function validateImportedPayload(
   }
   const obj = raw as Record<string, unknown>;
 
-  if (typeof obj.schemaVersion !== 'number') {
+  if (typeof obj.schemaVersion !== 'number' || !Number.isInteger(obj.schemaVersion) || obj.schemaVersion < 1) {
     return { valid: false, error: 'Missing or invalid schemaVersion field.' };
   }
   if (!isValidSettings(obj.settings)) {
@@ -295,7 +309,11 @@ export function exportSessionsToCSV(sessions: StudySession[], subjects: Subject[
     'Status',
   ];
 
-  const rows = sessions.map((session) => {
+  const sorted = [...sessions].sort(
+    (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+  );
+
+  const rows = sorted.map((session) => {
     const exists = subjectMap.has(session.subjectId);
     const startLocal = new Date(session.startTime).toLocaleTimeString([], {
       hour: '2-digit',
@@ -320,7 +338,7 @@ export function exportSessionsToCSV(sessions: StudySession[], subjects: Subject[
     ].join(',');
   });
 
-  return [headers.join(','), ...rows].join('\n');
+  return '\uFEFF' + [headers.join(','), ...rows].join('\n');
 }
 
 /**
